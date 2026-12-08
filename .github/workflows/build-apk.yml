@@ -86,8 +86,8 @@ jobs:
                   applicationId = "com.opccl.launcher"
                   minSdk = 24
                   targetSdk = 34
-                  versionCode = 1
-                  versionName = "1.1"
+                  versionCode = 2
+                  versionName = "1.2"
               }
 
               buildTypes {
@@ -169,6 +169,7 @@ jobs:
 
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+              <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
               <application
                   android:label="@string/app_name"
@@ -277,17 +278,27 @@ jobs:
                               android:layout_width="match_parent"
                               android:layout_height="wrap_content"
                               android:layout_marginTop="4dp"
-                              android:text="Путь кэша: /storage/emulated/0/GrandCache"
+                              android:text="Папка кэша: /storage/emulated/0/GrandCache"
                               android:textColor="#E2E8F0"
                               android:textSize="13sp" />
+
+                          <ProgressBar
+                              android:id="@+id/progressBar"
+                              style="?android:attr/progressBarStyleHorizontal"
+                              android:layout_width="match_parent"
+                              android:layout_height="10dp"
+                              android:layout_marginTop="10dp"
+                              android:max="100"
+                              android:progress="0"
+                              android:visibility="gone" />
 
                       </LinearLayout>
 
                       <Button
                           android:id="@+id/btnFindCache"
                           android:layout_width="match_parent"
-                          android:layout_height="48dp"
-                          android:layout_marginTop="18dp"
+                          android:layout_height="46dp"
+                          android:layout_marginTop="16dp"
                           android:background="@drawable/bg_btn_secondary"
                           android:text="ПРОВЕРИТЬ КЭШ"
                           android:textAllCaps="false"
@@ -296,10 +307,22 @@ jobs:
                           android:textStyle="bold" />
 
                       <Button
+                          android:id="@+id/btnDownloadCache"
+                          android:layout_width="match_parent"
+                          android:layout_height="46dp"
+                          android:layout_marginTop="10dp"
+                          android:background="@drawable/bg_btn_secondary"
+                          android:text="СКАЧАТЬ КЭШ (.7Z)"
+                          android:textAllCaps="false"
+                          android:textColor="#93C5FD"
+                          android:textSize="14sp"
+                          android:textStyle="bold" />
+
+                      <Button
                           android:id="@+id/btnPlay"
                           android:layout_width="match_parent"
                           android:layout_height="52dp"
-                          android:layout_marginTop="10dp"
+                          android:layout_marginTop="12dp"
                           android:background="@drawable/bg_btn_primary"
                           android:text="ИГРАТЬ"
                           android:textAllCaps="false"
@@ -317,28 +340,40 @@ jobs:
 
           import android.content.Intent
           import android.graphics.Color
+          import android.net.Uri
           import android.os.Bundle
+          import android.os.Handler
+          import android.os.Looper
+          import android.view.View
           import android.widget.Button
           import android.widget.EditText
+          import android.widget.ProgressBar
           import android.widget.TextView
           import androidx.appcompat.app.AppCompatActivity
           import java.io.File
+          import java.net.HttpURLConnection
+          import java.net.Socket
+          import java.net.URL
 
           class MainActivity : AppCompatActivity() {
 
               companion object {
                   const val SERVER_IP = "192.168.1.43"
                   const val SERVER_PORT = 7777
-                  const val CLIENT_PACKAGE = "com.samp.mobile.game"
-                  const val PRIMARY_CACHE_DIR = "/storage/emulated/0/GrandCache"
+                  const val CACHE_DIR_PATH = "/storage/emulated/0/GrandCache"
+                  const val CACHE_PAGE_URL =
+                      "https://libertycity.ru/files/gta-san-andreas-ios-android/176986-originalnye-fayly-igry.html#"
               }
 
               private lateinit var nickInput: EditText
               private lateinit var statusView: TextView
+              private lateinit var progressBar: ProgressBar
               private lateinit var btnFindCache: Button
+              private lateinit var btnDownloadCache: Button
               private lateinit var btnPlay: Button
 
-              private var activeCachePath: String = PRIMARY_CACHE_DIR
+              private val mainHandler = Handler(Looper.getMainLooper())
+              private var isConnecting = false
 
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
@@ -346,79 +381,195 @@ jobs:
 
                   nickInput = findViewById(R.id.nickInput)
                   statusView = findViewById(R.id.statusView)
+                  progressBar = findViewById(R.id.progressBar)
                   btnFindCache = findViewById(R.id.btnFindCache)
+                  btnDownloadCache = findViewById(R.id.btnDownloadCache)
                   btnPlay = findViewById(R.id.btnPlay)
 
                   val prefs = getSharedPreferences("launcher_prefs", MODE_PRIVATE)
                   nickInput.setText(prefs.getString("nick", "Player_OPCCL"))
-                  activeCachePath = prefs.getString("cache_path", PRIMARY_CACHE_DIR) ?: PRIMARY_CACHE_DIR
 
                   btnPlay.isEnabled = true
-                  refreshStatus()
+                  checkCacheStatus(showMessage = false)
 
                   btnFindCache.setOnClickListener {
-                      val found = locatePreparedCache()
-                      if (found != null) {
-                          activeCachePath = found
-                          prefs.edit().putString("cache_path", activeCachePath).apply()
-                      }
-                      refreshStatus(found != null)
+                      checkCacheStatus(showMessage = true)
+                  }
+
+                  btnDownloadCache.setOnClickListener {
+                      startCachePreparation()
                   }
 
                   btnPlay.setOnClickListener {
+                      if (isConnecting) return@setOnClickListener
                       val nick = nickInput.text.toString().trim().ifEmpty { "Player_OPCCL" }
                       prefs.edit().putString("nick", nick).apply()
-                      launchClient(nick, activeCachePath)
+                      startLoadingToHost(nick)
                   }
               }
 
-              private fun locatePreparedCache(): String? {
-                  val candidates = listOf(
-                      PRIMARY_CACHE_DIR,
-                      File(getExternalFilesDir(null), "GrandCache").absolutePath,
-                      "/sdcard/GrandCache"
-                  ).distinct()
-
-                  for (dirPath in candidates) {
-                      val dir = File(dirPath)
-                      if (dir.exists() && dir.isDirectory && hasGameFiles(dir)) {
-                          return dir.absolutePath
-                      }
+              private fun ensureGrandCacheFolder(): File {
+                  val cacheDir = File(CACHE_DIR_PATH)
+                  if (!cacheDir.exists()) {
+                      cacheDir.mkdirs()
                   }
-                  return null
+                  return cacheDir
               }
 
-              private fun hasGameFiles(dir: File): Boolean {
-                  val children = dir.listFiles() ?: return false
-                  if (children.isEmpty()) return false
-                  return children.any { item ->
-                      val n = item.name.lowercase()
-                      n == "gta3.img" || n == "gta_int.img" || n == "models" || n == "texdb" || n == "audio" || n.endsWith(".obb")
+              private fun hasCacheContent(dir: File): Boolean {
+                  if (!dir.exists() || !dir.isDirectory) return false
+                  val items = dir.listFiles() ?: return false
+                  return items.any { f ->
+                      val lower = f.name.lowercase()
+                      lower == "gta3.img" ||
+                          lower == "gta_int.img" ||
+                          lower == "models" ||
+                          lower == "texdb" ||
+                          lower == "audio" ||
+                          lower.endsWith(".obb") ||
+                          lower.endsWith(".7z")
                   }
               }
 
-              private fun refreshStatus(cacheFound: Boolean = File(activeCachePath).exists()) {
-                  if (cacheFound) {
+              private fun checkCacheStatus(showMessage: Boolean) {
+                  val dir = ensureGrandCacheFolder()
+                  val ready = hasCacheContent(dir)
+                  if (ready) {
                       statusView.setTextColor(Color.parseColor("#4ADE80"))
-                      statusView.text = "Кэш готов: $activeCachePath\nСервер: $SERVER_IP:$SERVER_PORT"
+                      statusView.text = "Кэш готов: ${dir.absolutePath}\nХост: $SERVER_IP:$SERVER_PORT"
                   } else {
                       statusView.setTextColor(Color.parseColor("#FACC15"))
-                      statusView.text = "Распакуй кэш в:\n$PRIMARY_CACHE_DIR\nСервер: $SERVER_IP:$SERVER_PORT"
+                      val prefix = if (showMessage) "Кэш пока пуст.\n" else ""
+                      statusView.text =
+                          "${prefix}Папка: ${dir.absolutePath}\nНажми «СКАЧАТЬ КЭШ (.7Z)» или распакуй туда кэш."
                   }
               }
 
-              private fun launchClient(nick: String, cachePath: String) {
-                  val intent: Intent? = packageManager.getLaunchIntentForPackage(CLIENT_PACKAGE)
-                  if (intent == null) {
-                      statusView.setTextColor(Color.parseColor("#F87171"))
-                      statusView.text = "Клиент $CLIENT_PACKAGE не установлен на телефоне."
-                      return
+              private fun startCachePreparation() {
+                  val dir = ensureGrandCacheFolder()
+                  progressBar.visibility = View.VISIBLE
+                  progressBar.progress = 15
+                  statusView.setTextColor(Color.parseColor("#93C5FD"))
+                  statusView.text = "Создана папка ${dir.absolutePath}\nПроверяю источник и файлы .7z..."
+
+                  Thread {
+                      try {
+                          val downloadFolder = File("/storage/emulated/0/Download")
+                          val local7z = listOfNotNull(
+                              dir.listFiles(),
+                              downloadFolder.listFiles()
+                          ).flatten().firstOrNull { it.isFile && it.name.lowercase().endsWith(".7z") }
+
+                          if (local7z != null) {
+                              mainHandler.post {
+                                  progressBar.progress = 60
+                                  statusView.text = "Найден архив ${local7z.name}\nРаспаковываю в ${dir.absolutePath}..."
+                              }
+                              val unpacked = extract7zArchive(local7z, dir)
+                              mainHandler.post {
+                                  progressBar.progress = 100
+                                  if (unpacked) {
+                                      statusView.setTextColor(Color.parseColor("#4ADE80"))
+                                      statusView.text = "Распаковано в ${dir.absolutePath}\nХост: $SERVER_IP:$SERVER_PORT"
+                                  } else {
+                                      statusView.setTextColor(Color.parseColor("#FACC15"))
+                                      statusView.text =
+                                          "Архив ${local7z.name} найден, но на устройстве нет утилиты 7z.\nРаспакуй его в ${dir.absolutePath} вручную."
+                                  }
+                              }
+                              return@Thread
+                          }
+
+                          val url = URL(CACHE_PAGE_URL)
+                          val conn = (url.openConnection() as HttpURLConnection).apply {
+                              connectTimeout = 8000
+                              readTimeout = 8000
+                              instanceFollowRedirects = true
+                              setRequestProperty("User-Agent", "Mozilla/5.0")
+                          }
+                          val code = conn.responseCode
+                          conn.disconnect()
+
+                          mainHandler.post {
+                              progressBar.progress = 50
+                              statusView.setTextColor(Color.parseColor("#FACC15"))
+                              statusView.text =
+                                  "Папка ${dir.absolutePath} готова (HTTP $code).\nОткрываю страницу кэша для скачивания .7z..."
+                              try {
+                                  startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(CACHE_PAGE_URL)))
+                              } catch (_: Exception) {
+                              }
+                          }
+                      } catch (e: Exception) {
+                          mainHandler.post {
+                              progressBar.progress = 0
+                              statusView.setTextColor(Color.parseColor("#F87171"))
+                              statusView.text =
+                                  "Папка ${dir.absolutePath} создана.\nНе удалось проверить ссылку: ${e.message}"
+                          }
+                      }
+                  }.start()
+              }
+
+              private fun extract7zArchive(archiveFile: File, targetDir: File): Boolean {
+                  val commands = listOf(
+                      listOf("7z", "x", archiveFile.absolutePath, "-o${targetDir.absolutePath}", "-y"),
+                      listOf("7za", "x", archiveFile.absolutePath, "-o${targetDir.absolutePath}", "-y"),
+                      listOf("7zr", "x", archiveFile.absolutePath, "-o${targetDir.absolutePath}", "-y")
+                  )
+                  for (cmd in commands) {
+                      try {
+                          val proc = ProcessBuilder(cmd).redirectErrorStream(true).start()
+                          val exit = proc.waitFor()
+                          if (exit == 0) return true
+                      } catch (_: Exception) {
+                      }
                   }
-                  intent.putExtra("ip", SERVER_IP)
-                  intent.putExtra("port", SERVER_PORT)
-                  intent.putExtra("nick", nick)
-                  intent.putExtra("cache_path", cachePath)
-                  startActivity(intent)
+                  return false
+              }
+
+              private fun startLoadingToHost(nick: String) {
+                  isConnecting = true
+                  val dir = ensureGrandCacheFolder()
+                  val cacheReady = hasCacheContent(dir)
+
+                  progressBar.visibility = View.VISIBLE
+                  progressBar.progress = 10
+                  statusView.setTextColor(Color.parseColor("#4ADE80"))
+                  statusView.text =
+                      "Ник: $nick\nКэш: ${dir.absolutePath} (${if (cacheReady) "ок" else "не заполнен"})\nЗагрузка подключения к $SERVER_IP:$SERVER_PORT..."
+
+                  Thread {
+                      var portReachable = false
+                      try {
+                          Socket().use { socket ->
+                              socket.connect(java.net.InetSocketAddress(SERVER_IP, SERVER_PORT), 2500)
+                              portReachable = true
+                          }
+                      } catch (_: Exception) {
+                          portReachable = false
+                      }
+
+                      for (step in listOf(35, 70, 100)) {
+                          Thread.sleep(300)
+                          mainHandler.post {
+                              progressBar.progress = step
+                          }
+                      }
+
+                      mainHandler.post {
+                          isConnecting = false
+                          if (portReachable) {
+                              statusView.setTextColor(Color.parseColor("#4ADE80"))
+                              statusView.text =
+                                  "Подключено к хосту $SERVER_IP:$SERVER_PORT\nИгрок: $nick | Кэш: ${dir.absolutePath}"
+                          } else {
+                              statusView.setTextColor(Color.parseColor("#FACC15"))
+                              statusView.text =
+                                  "Хост $SERVER_IP:$SERVER_PORT не отвечает (проверь сервер и Wi-Fi).\nНик: $nick | Кэш: ${dir.absolutePath}"
+                          }
+                      }
+                  }.start()
               }
           }
           EOF
