@@ -29,6 +29,7 @@ jobs:
           mkdir -p app/src/main/java/com/opccl/launcher
           mkdir -p app/src/main/res/layout
           mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/drawable
           mkdir -p gradle/wrapper
 
           cat <<'EOF' > gradle.properties
@@ -86,7 +87,7 @@ jobs:
                   minSdk = 24
                   targetSdk = 34
                   versionCode = 1
-                  versionName = "1.0"
+                  versionName = "1.1"
               }
 
               buildTypes {
@@ -117,6 +118,51 @@ jobs:
           </resources>
           EOF
 
+          cat <<'EOF' > app/src/main/res/drawable/bg_card.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#181C24" />
+              <stroke
+                  android:width="1dp"
+                  android:color="#2C3444" />
+              <corners android:radius="14dp" />
+          </shape>
+          EOF
+
+          cat <<'EOF' > app/src/main/res/drawable/bg_input.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#10131A" />
+              <stroke
+                  android:width="1dp"
+                  android:color="#39445A" />
+              <corners android:radius="10dp" />
+          </shape>
+          EOF
+
+          cat <<'EOF' > app/src/main/res/drawable/bg_btn_secondary.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#232A38" />
+              <stroke
+                  android:width="1dp"
+                  android:color="#43506B" />
+              <corners android:radius="12dp" />
+          </shape>
+          EOF
+
+          cat <<'EOF' > app/src/main/res/drawable/bg_btn_primary.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#16A34A" />
+              <corners android:radius="12dp" />
+          </shape>
+          EOF
+
           cat <<'EOF' > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -143,59 +189,135 @@ jobs:
 
           cat <<'EOF' > app/src/main/res/layout/activity_main.xml
           <?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+          <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
-              android:gravity="center"
-              android:orientation="vertical"
-              android:padding="24dp">
+              android:background="#0D1017"
+              android:fillViewport="true">
 
-              <TextView
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:text="GRAND RP LAUNCHER"
-                  android:textSize="22sp"
-                  android:textStyle="bold" />
-
-              <EditText
-                  android:id="@+id/nickInput"
+              <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:layout_marginTop="16dp"
-                  android:hint="Введите ник"
-                  android:inputType="textPersonName" />
+                  android:gravity="center"
+                  android:orientation="vertical"
+                  android:padding="20dp">
 
-              <TextView
-                  android:id="@+id/statusView"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="16dp"
-                  android:text="Сервер: 192.168.1.43:7777"
-                  android:textSize="14sp" />
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:background="@drawable/bg_card"
+                      android:orientation="vertical"
+                      android:padding="20dp">
 
-              <Button
-                  android:id="@+id/btnFindCache"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="16dp"
-                  android:text="Найти кэш" />
+                      <TextView
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="GRAND RP MOBILE"
+                          android:textColor="#4ADE80"
+                          android:textSize="12sp"
+                          android:textStyle="bold" />
 
-              <Button
-                  android:id="@+id/btnPlay"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="12dp"
-                  android:text="Играть" />
+                      <TextView
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="2dp"
+                          android:text="OPCCL LAUNCHER"
+                          android:textColor="#F8FAFC"
+                          android:textSize="24sp"
+                          android:textStyle="bold" />
 
-          </LinearLayout>
+                      <TextView
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="6dp"
+                          android:text="Хост: 192.168.1.43:7777"
+                          android:textColor="#94A3B8"
+                          android:textSize="13sp" />
+
+                      <TextView
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="18dp"
+                          android:text="Игровой ник"
+                          android:textColor="#CBD5E1"
+                          android:textSize="13sp" />
+
+                      <EditText
+                          android:id="@+id/nickInput"
+                          android:layout_width="match_parent"
+                          android:layout_height="48dp"
+                          android:layout_marginTop="6dp"
+                          android:background="@drawable/bg_input"
+                          android:hint="Например: Amir_OPCCL"
+                          android:inputType="textPersonName"
+                          android:paddingStart="14dp"
+                          android:paddingEnd="14dp"
+                          android:textColor="#FFFFFF"
+                          android:textColorHint="#64748B"
+                          android:textSize="15sp" />
+
+                      <LinearLayout
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="16dp"
+                          android:background="@drawable/bg_input"
+                          android:orientation="vertical"
+                          android:padding="12dp">
+
+                          <TextView
+                              android:layout_width="wrap_content"
+                              android:layout_height="wrap_content"
+                              android:text="СОСТОЯНИЕ КЭША И ПОДКЛЮЧЕНИЯ"
+                              android:textColor="#94A3B8"
+                              android:textSize="11sp"
+                              android:textStyle="bold" />
+
+                          <TextView
+                              android:id="@+id/statusView"
+                              android:layout_width="match_parent"
+                              android:layout_height="wrap_content"
+                              android:layout_marginTop="4dp"
+                              android:text="Путь кэша: /storage/emulated/0/GrandCache"
+                              android:textColor="#E2E8F0"
+                              android:textSize="13sp" />
+
+                      </LinearLayout>
+
+                      <Button
+                          android:id="@+id/btnFindCache"
+                          android:layout_width="match_parent"
+                          android:layout_height="48dp"
+                          android:layout_marginTop="18dp"
+                          android:background="@drawable/bg_btn_secondary"
+                          android:text="ПРОВЕРИТЬ КЭШ"
+                          android:textAllCaps="false"
+                          android:textColor="#F8FAFC"
+                          android:textSize="14sp"
+                          android:textStyle="bold" />
+
+                      <Button
+                          android:id="@+id/btnPlay"
+                          android:layout_width="match_parent"
+                          android:layout_height="52dp"
+                          android:layout_marginTop="10dp"
+                          android:background="@drawable/bg_btn_primary"
+                          android:text="ИГРАТЬ"
+                          android:textAllCaps="false"
+                          android:textColor="#FFFFFF"
+                          android:textSize="15sp"
+                          android:textStyle="bold" />
+
+                  </LinearLayout>
+              </LinearLayout>
+          </ScrollView>
           EOF
 
           cat <<'EOF' > app/src/main/java/com/opccl/launcher/MainActivity.kt
           package com.opccl.launcher
 
           import android.content.Intent
+          import android.graphics.Color
           import android.os.Bundle
-          import android.os.Environment
           import android.widget.Button
           import android.widget.EditText
           import android.widget.TextView
@@ -208,6 +330,7 @@ jobs:
                   const val SERVER_IP = "192.168.1.43"
                   const val SERVER_PORT = 7777
                   const val CLIENT_PACKAGE = "com.samp.mobile.game"
+                  const val PRIMARY_CACHE_DIR = "/storage/emulated/0/GrandCache"
               }
 
               private lateinit var nickInput: EditText
@@ -215,7 +338,7 @@ jobs:
               private lateinit var btnFindCache: Button
               private lateinit var btnPlay: Button
 
-              private var foundCachePath: String? = null
+              private var activeCachePath: String = PRIMARY_CACHE_DIR
 
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
@@ -228,106 +351,67 @@ jobs:
 
                   val prefs = getSharedPreferences("launcher_prefs", MODE_PRIVATE)
                   nickInput.setText(prefs.getString("nick", "Player_OPCCL"))
-                  foundCachePath = prefs.getString("cache_path", null)
-                  updateUi()
+                  activeCachePath = prefs.getString("cache_path", PRIMARY_CACHE_DIR) ?: PRIMARY_CACHE_DIR
+
+                  btnPlay.isEnabled = true
+                  refreshStatus()
 
                   btnFindCache.setOnClickListener {
-                      statusView.text = "Ищу кэш San Andreas..."
-                      foundCachePath = findSanAndreasCache()
-                      prefs.edit().putString("cache_path", foundCachePath).apply()
-                      updateUi()
+                      val found = locatePreparedCache()
+                      if (found != null) {
+                          activeCachePath = found
+                          prefs.edit().putString("cache_path", activeCachePath).apply()
+                      }
+                      refreshStatus(found != null)
                   }
 
                   btnPlay.setOnClickListener {
-                      val cache = foundCachePath
-                      if (cache.isNullOrEmpty() || !File(cache).exists()) {
-                          statusView.text = "Сначала нажми «Найти кэш»!"
-                          return@setOnClickListener
-                      }
-
                       val nick = nickInput.text.toString().trim().ifEmpty { "Player_OPCCL" }
                       prefs.edit().putString("nick", nick).apply()
-
-                      launchClient(nick, cache)
+                      launchClient(nick, activeCachePath)
                   }
               }
 
-              private fun updateUi() {
-                  val ok = !foundCachePath.isNullOrEmpty() && File(foundCachePath!!).exists()
-                  btnPlay.isEnabled = ok
-                  statusView.text = if (ok) {
-                      "Кэш найден:\n$foundCachePath\nСервер: $SERVER_IP:$SERVER_PORT"
-                  } else {
-                      "Кэш не найден.\nСервер: $SERVER_IP:$SERVER_PORT"
-                  }
-              }
+              private fun locatePreparedCache(): String? {
+                  val candidates = listOf(
+                      PRIMARY_CACHE_DIR,
+                      File(getExternalFilesDir(null), "GrandCache").absolutePath,
+                      "/sdcard/GrandCache"
+                  ).distinct()
 
-              private fun findSanAndreasCache(): String? {
-                  val roots = listOfNotNull(
-                      Environment.getExternalStorageDirectory(),
-                      File("/storage/emulated/0"),
-                      File("/sdcard"),
-                      getExternalFilesDir(null)
-                  ).distinctBy { it.absolutePath }
-
-                  val presets = listOf(
-                      "Android/obb/com.rockstargames.gtasa",
-                      "Android/data/com.rockstargames.gtasa/files",
-                      "Android/data/$CLIENT_PACKAGE/files",
-                      "GTA SA",
-                      "GTASA",
-                      "Download"
-                  )
-
-                  for (root in roots) {
-                      if (!root.exists() || !root.isDirectory) continue
-
-                      for (rel in presets) {
-                          val target = File(root, rel)
-                          if (target.exists() && target.isDirectory && hasCacheMarkers(target)) {
-                              return target.absolutePath
-                          }
+                  for (dirPath in candidates) {
+                      val dir = File(dirPath)
+                      if (dir.exists() && dir.isDirectory && hasGameFiles(dir)) {
+                          return dir.absolutePath
                       }
-
-                      val deep = scanFolder(root, 0, 3)
-                      if (deep != null) return deep
                   }
                   return null
               }
 
-              private fun scanFolder(dir: File, depth: Int, maxDepth: Int): String? {
-                  if (depth > maxDepth) return null
-                  return try {
-                      if (hasCacheMarkers(dir)) return dir.absolutePath
-                      val subs = dir.listFiles() ?: return null
-                      for (sub in subs) {
-                          if (sub.isDirectory) {
-                              val found = scanFolder(sub, depth + 1, maxDepth)
-                              if (found != null) return found
-                          }
-                      }
-                      null
-                  } catch (_: Exception) {
-                      null
+              private fun hasGameFiles(dir: File): Boolean {
+                  val children = dir.listFiles() ?: return false
+                  if (children.isEmpty()) return false
+                  return children.any { item ->
+                      val n = item.name.lowercase()
+                      n == "gta3.img" || n == "gta_int.img" || n == "models" || n == "texdb" || n == "audio" || n.endsWith(".obb")
                   }
               }
 
-              private fun hasCacheMarkers(dir: File): Boolean {
-                  return try {
-                      val files = dir.listFiles() ?: return false
-                      files.any { f ->
-                          val name = f.name.lowercase()
-                          name == "gta3.img" || name == "gta_int.img" || name.endsWith(".obb")
-                      }
-                  } catch (_: Exception) {
-                      false
+              private fun refreshStatus(cacheFound: Boolean = File(activeCachePath).exists()) {
+                  if (cacheFound) {
+                      statusView.setTextColor(Color.parseColor("#4ADE80"))
+                      statusView.text = "Кэш готов: $activeCachePath\nСервер: $SERVER_IP:$SERVER_PORT"
+                  } else {
+                      statusView.setTextColor(Color.parseColor("#FACC15"))
+                      statusView.text = "Распакуй кэш в:\n$PRIMARY_CACHE_DIR\nСервер: $SERVER_IP:$SERVER_PORT"
                   }
               }
 
               private fun launchClient(nick: String, cachePath: String) {
                   val intent: Intent? = packageManager.getLaunchIntentForPackage(CLIENT_PACKAGE)
                   if (intent == null) {
-                      statusView.text = "Клиент $CLIENT_PACKAGE не установлен на устройстве."
+                      statusView.setTextColor(Color.parseColor("#F87171"))
+                      statusView.text = "Клиент $CLIENT_PACKAGE не установлен на телефоне."
                       return
                   }
                   intent.putExtra("ip", SERVER_IP)
